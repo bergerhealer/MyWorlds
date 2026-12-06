@@ -118,8 +118,17 @@ public class PortalTeleportationHandlerNetherLink extends PortalTeleportationHan
             }
         }
 
+        // Pearl requests are retried by the tracker, not by player portal events.
+        if (result.getStatus().isBusy() && pearlEntry != null) {
+            pearlEntry.retry();
+            return;
+        }
+
         // Stop when busy / debounce
         if (result.getStatus().isBusy() || !plugin.getPortalTeleportationCooldown().tryEnterPortal(entity)) {
+            if (pearlEntry != null) {
+                return;
+            }
             EntityUtil.setPortalCooldown(entity, portalCooldown); // Reset cooldown so the portal is entered again next tick
             if (this.portalType == PortalType.NETHER && Common.hasCapability("Common:EntityUtil:PortalWaitDelay")) {
                 extendPortalWaitTime(entity);
@@ -140,13 +149,15 @@ public class PortalTeleportationHandlerNetherLink extends PortalTeleportationHan
         } else if (result.getStatus() == SearchStatus.FOUND) {
             // Retrieve portal transformations for the current (old) and destination (new) portal
             NetherPortalOrientation destPortalOrientation = NetherPortalOrientation.compute(result.getResult().getBlock());
-            Matrix4x4 oldTransform = portalType.getTransform(portalBlock, entity);
+            Matrix4x4 oldTransform = (pearlEntry == null)
+                    ? portalType.getTransform(portalBlock, entity)
+                    : pearlEntry.getSourcePortalTransform();
             Matrix4x4 newTransform = destPortalOrientation.getTransform();
 
             // Retrieve location by combining the entity feet position with the (possible) player eye location
             Matrix4x4 transform;
             {
-                Location loc = entity.getLocation();
+                Location loc = getPortalEntryLocation().clone();
                 if (entity instanceof LivingEntity) {
                     Location eyeLoc = ((LivingEntity) entity).getEyeLocation();
                     loc.setYaw(eyeLoc.getYaw());

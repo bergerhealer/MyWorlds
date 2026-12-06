@@ -33,6 +33,7 @@ import com.bergerkiller.bukkit.mw.patch.WorldInventoriesDupingPatch;
 import com.bergerkiller.bukkit.mw.playerdata.PlayerDataMigrator;
 import com.bergerkiller.bukkit.mw.portal.PlayerRespawnHandler;
 import com.bergerkiller.bukkit.mw.portal.PortalEnterEventDebouncer;
+import com.bergerkiller.bukkit.mw.portal.PortalPearlTracker;
 import com.bergerkiller.bukkit.mw.portal.PortalFilter;
 import com.bergerkiller.bukkit.mw.portal.PortalSignList;
 import com.bergerkiller.bukkit.mw.portal.EntityStasisHandler;
@@ -110,6 +111,7 @@ public class MyWorlds extends PluginBase {
     private final PortalSignList portalSignList = new PortalSignList(this);
     private final AutoSaveTask autoSaveTask = new AutoSaveTask(this);
     private final PortalEnterEventDebouncer portalEnterEventDebouncer = new PortalEnterEventDebouncer(this, listeners.main::onPortalEnter);
+    private final PortalPearlTracker portalPearlTracker = new PortalPearlTracker(this, listeners.main::onPearlPortalEnter);
     private final PlayerDataMigrator migrator = new PlayerDataMigrator(this);
     private final List<PortalFilter> portalFilters = new ArrayList<>();
     private LibraryComponent placeholderApi = null;
@@ -168,6 +170,10 @@ public class MyWorlds extends PluginBase {
 
     public PortalEnterEventDebouncer getPortalEnterEventDebouncer() {
         return this.portalEnterEventDebouncer;
+    }
+
+    public PortalPearlTracker getPortalPearlTracker() {
+        return this.portalPearlTracker;
     }
 
     public PlayerDataMigrator getPlayerDataMigrator() {
@@ -250,6 +256,7 @@ public class MyWorlds extends PluginBase {
 
         // Event registering
         this.worldDupingPatch.enable(this);
+        this.portalPearlTracker.enable();
         this.listeners.enable();
         this.register("tpp", "world");
         this.migrator.enable();
@@ -306,6 +313,7 @@ public class MyWorlds extends PluginBase {
 
         // Stop this
         portalEnterEventDebouncer.disable();
+        portalPearlTracker.disable();
         netherPortalSearcher.disable();
         portalTeleportationCooldown.disable();
         entityStasisHandler.disable();

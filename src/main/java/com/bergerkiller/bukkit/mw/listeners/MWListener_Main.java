@@ -26,6 +26,7 @@ import com.bergerkiller.bukkit.mw.playerdata.InventoryPlayer;
 import com.bergerkiller.bukkit.mw.portal.PortalDestination;
 import com.bergerkiller.bukkit.mw.portal.PortalDestinationDebouncer;
 import com.bergerkiller.bukkit.mw.portal.PortalMode;
+import com.bergerkiller.bukkit.mw.portal.PortalPearlTracker;
 import com.bergerkiller.bukkit.mw.portal.PortalTeleportationHandler;
 import com.bergerkiller.bukkit.mw.utils.BlockPhysicsEventDataAccessor;
 import com.bergerkiller.mountiplex.reflection.declarations.ClassResolver;
@@ -40,6 +41,7 @@ import org.bukkit.block.Block;
 import org.bukkit.block.Sign;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
+import org.bukkit.entity.EnderPearl;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -271,6 +273,11 @@ public class MWListener_Main implements Listener {
 
         Block portalBlock = event.getLocation().getBlock();
 
+        if (event.getEntity() instanceof EnderPearl &&
+                plugin.getPortalPearlTracker().track(portalBlock, (EnderPearl) event.getEntity())) {
+            return;
+        }
+
         // Don't do it for players, causes horrible problems!
         if (event.getEntity() instanceof Player) {
             plugin.getPortalEnterEventDebouncer().triggerAndRunOnceATick(portalBlock, event.getEntity());
@@ -342,6 +349,20 @@ public class MWListener_Main implements Listener {
     }
 
     private void handlePortalEnter(PortalType portalType, Block portalBlock, Entity entity, int portalCooldown) {
+        handlePortalEnter(portalType, portalBlock, entity, portalCooldown, null);
+    }
+
+    public void onPearlPortalEnter(PortalPearlTracker.Entry entry) {
+        Block portalBlock = entry.getPortalBlock();
+        PortalType portalType = entry.getPortalType();
+        if (!portalType.detect(portalBlock) || plugin.isPortalFiltered(portalType, portalBlock)) {
+            return;
+        }
+        handlePortalEnter(portalType, portalBlock, entry.getPlayer(), entry.getPortalCooldown(), entry);
+    }
+
+    private void handlePortalEnter(PortalType portalType, Block portalBlock, Entity entity, int portalCooldown,
+                                   PortalPearlTracker.Entry pearlEntry) {
         // Figure out what the destination is of this portal
         PortalDestination.FindResults findResults = PortalDestination.findFromPortal(portalType, portalBlock);
         PortalDestination destination = findResults.getDestination();
@@ -406,7 +427,8 @@ public class MWListener_Main implements Listener {
                 findResults.getPortal(),
                 (portalLocation != null) ? Optional.of(destination.getName()) : Optional.empty(),
                 entity,
-                portalCooldown);
+                portalCooldown,
+                pearlEntry);
 
         // If the destination leads to a portal sign, let the portal sign deal with it
         if (portalLocation != null) {

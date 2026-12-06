@@ -41,6 +41,7 @@ public abstract class PortalTeleportationHandler {
     protected Optional<String> toPortalName;
     protected Entity entity;
     protected int portalCooldown;
+    protected PortalPearlTracker.Entry pearlEntry;
 
     public void setup(MyWorlds plugin,
                       PortalType portalType,
@@ -51,6 +52,19 @@ public abstract class PortalTeleportationHandler {
                       Entity entity,
                       int portalCooldown)
     {
+        setup(plugin, portalType, portalBlock, destination, fromPortal, toPortalName, entity, portalCooldown, null);
+    }
+
+    public void setup(MyWorlds plugin,
+                      PortalType portalType,
+                      Block portalBlock,
+                      PortalDestination destination,
+                      Optional<Portal> fromPortal,
+                      Optional<String> toPortalName,
+                      Entity entity,
+                      int portalCooldown,
+                      PortalPearlTracker.Entry pearlEntry)
+    {
         this.plugin = plugin;
         this.portalType = portalType;
         this.portalBlock = portalBlock;
@@ -59,6 +73,7 @@ public abstract class PortalTeleportationHandler {
         this.toPortalName = toPortalName;
         this.entity = entity;
         this.portalCooldown = portalCooldown;
+        this.pearlEntry = pearlEntry;
     }
 
     /**
@@ -146,7 +161,7 @@ public abstract class PortalTeleportationHandler {
             // All we can do is handle the respawn event and teleport there
             // However, what we can do is avoid showing the end credits if not desired
             if (this.isFromTheMainEnd()) {
-                if (this.destination.isShowCredits()) {
+                if (this.pearlEntry == null && this.destination.isShowCredits()) {
                     // Credits will be shown, but during this time the player left the world.
                     // Make sure to save current player state while credits are shown to the player
                     // Must be done a tick delayed though
@@ -185,8 +200,17 @@ public abstract class PortalTeleportationHandler {
         }
 
         // Default next-tick teleportation
+        if (pearlEntry != null) {
+            pearlEntry.waitForTeleport();
+        }
         CommonUtil.nextTick(() -> {
-            performTeleportation(position, velocity);
+            if (pearlEntry == null) {
+                performTeleportation(position, velocity);
+            } else if (pearlEntry.canTeleport()) {
+                pearlEntry.finish(performTeleportation(position, velocity));
+            } else {
+                pearlEntry.finish(false);
+            }
         });
     }
 
@@ -248,7 +272,11 @@ public abstract class PortalTeleportationHandler {
      * @return end world portal was entered
      */
     public boolean isFromTheMainEnd() {
-        return portalType == PortalType.END && WorldUtil.isMainEndWorld(portalBlock.getWorld());
+        return pearlEntry == null && portalType == PortalType.END && WorldUtil.isMainEndWorld(portalBlock.getWorld());
+    }
+
+    protected Location getPortalEntryLocation() {
+        return (pearlEntry == null) ? entity.getLocation() : pearlEntry.getEntryLocation();
     }
 
     /**
