@@ -107,8 +107,11 @@ public class PortalPearlTracker implements Listener, LibraryComponent {
         }
 
         PortalType portalType = PortalType.findPortalType(portalBlock);
-        if (portalType == null || plugin.isPortalFiltered(portalType, portalBlock) ||
-                (portalType == PortalType.NETHER && EntityUtil.getPortalCooldown(pearl) > 0)) {
+        if (portalType == null ||
+                (portalType == PortalType.NETHER && !MyWorlds.enderPearlsActivateNetherPortals) ||
+                plugin.isPortalFiltered(portalType, portalBlock) ||
+                (portalType == PortalType.NETHER && EntityUtil.getPortalCooldown(pearl) > 0)
+        ) {
             return false;
         }
         PortalDestination.FindResults results = PortalDestination.findFromPortal(portalType, portalBlock);

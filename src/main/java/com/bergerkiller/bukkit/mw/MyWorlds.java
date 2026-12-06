@@ -76,6 +76,7 @@ public class MyWorlds extends PluginBase {
     public static boolean overridePortalPhysics;
     public static IntVector3 portalSearchMatchRadius = new IntVector3(32, 4, 32);
     public static boolean alwaysInstantPortal;
+    public static boolean enderPearlsActivateNetherPortals;
     public static boolean ignoreEggSpawns;
     public static boolean ignoreBreedingSpawns;
     public static boolean debugLogGMChanges;
@@ -432,6 +433,9 @@ public class MyWorlds extends PluginBase {
 
         config.setHeader("alwaysInstantPortal", "\nWhether survival players instantly teleport when entering a nether portal");
         alwaysInstantPortal = config.get("alwaysInstantPortal", false);
+
+        config.setHeader("enderPearlsActivateNetherPortals", "\nWhether ender pearls entering MyWorlds-managed nether portals teleport their player owner");
+        enderPearlsActivateNetherPortals = config.get("enderPearlsActivateNetherPortals", true);
 
         config.setHeader("maxPortalSignDistance", "\nThe maximum distance to look for a portal sign when entering a portal");
         maxPortalSignDistance = config.get("maxPortalSignDistance", 5.0);
